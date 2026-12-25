@@ -27,7 +27,7 @@ canvas{display:block;width:100%;height:100%}
 #hud{position:absolute;left:max(20px,env(safe-area-inset-left));top:max(18px,env(safe-area-inset-top));color:#fff;text-shadow:0 1px 10px rgba(20,30,46,.5),0 1px 2px rgba(20,30,46,.45);line-height:1.2}
 #place{font-size:27px;font-weight:750;letter-spacing:-.01em}
 #num{font-size:16px;font-weight:600;margin-top:3px;font-variant-numeric:tabular-nums}
-#cue{position:absolute;left:0;right:0;bottom:calc(100lvh - 100svh + 30px);text-align:center;font-size:18px;font-weight:650;color:#fff;text-shadow:0 1px 10px rgba(20,30,46,.5),0 1px 2px rgba(20,30,46,.45)}
+#cue{position:absolute;left:0;right:0;text-align:center;font-size:18px;font-weight:650;color:#fff;text-shadow:0 1px 10px rgba(20,30,46,.5),0 1px 2px rgba(20,30,46,.45)}
 #cue i{display:block;width:12px;height:12px;margin:10px auto 0;background:#fff;border-radius:2px;animation:c 1.4s ease-in-out infinite}
 @keyframes c{50%{transform:translateY(12px)}}
 #letter{position:relative;background:#f6efdf;padding:34px 24px 56px}
@@ -39,11 +39,11 @@ canvas{display:block;width:100%;height:100%}
 #colophon a{color:inherit}
 @media(max-aspect-ratio:1/1){#letter{margin-top:-46vh;margin-top:-46svh;min-height:46svh}}
 @media(min-aspect-ratio:1/1){
- #cue{left:max(20px,env(safe-area-inset-left));right:auto;bottom:26px}
+ #cue{left:max(20px,env(safe-area-inset-left));right:auto}
  #letter{margin-top:-100vh;margin-top:-100lvh;min-height:100vh;margin-left:62%;padding:14vh 4vw 40px 3.4vw;display:flex;flex-direction:column}
  #colophon{margin-top:auto;padding-top:50px}
 }
-@media(min-width:1100px) and (min-aspect-ratio:1/1){#hud{left:38px;top:30px}#cue{left:38px;bottom:34px;font-size:20px}#place{font-size:38px}#num{font-size:20px}#text.short{font-size:29px}}
+@media(min-width:1100px) and (min-aspect-ratio:1/1){#hud{left:38px;top:30px}#cue{left:38px;font-size:20px}#place{font-size:38px}#num{font-size:20px}#text.short{font-size:29px}}
 @media(prefers-reduced-motion:reduce){#cue i{animation:none}}
 </style>
 </head>
@@ -195,7 +195,7 @@ herd(26,4.5,7,14,1);herd(46,-5,6,14,2);herd(RN*.70,5,7,16,4);herd(RN*.83,-5,6,14
  put(st,o,h,1,[0,0,-1],[4.4,2.4,3],'#8d8580');put(st,o,h,1,[0,0,1],[4.2,2.2,1.5],'#8a5a3a');put(st,o,h,1,[0,0,1.95],[4.8,2.8,.4],'#5a3b2a');put(st,o,h,1,[0,0,2.3],[4.8,1.5,.35],'#5a3b2a');for(const s of[-1.3,0,1.3])put(st,o,h,1,[s,-1.12,1.05],[.7,.06,.6],'#bfe3f2')}
 const SB=st.length/16,sva=gl.createVertexArray();const bind16=(va,b)=>{gl.bindVertexArray(va);gl.bindBuffer(gl.ARRAY_BUFFER,b);for(let i=0;i<4;i++){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,4,gl.FLOAT,false,64,i*16);gl.vertexAttribDivisor(i,1)}};bind16(sva,buf(new Float32Array(st)));
 const cl_=[];for(let i=-24;i<24;i++)for(let j=-20;j<20;j++){const n=hash(Math.floor(i/3)+9,Math.floor(j/2)+4)*.62+hash(i,j)*.38;if(n>.66)cl_.push(i,j)}
-const dva=gl.createVertexArray(),dvb=buf(new Float32Array(16*400),gl.DYNAMIC_DRAW);bind16(dva,dvb);
+const dva=gl.createVertexArray(),dvb=buf(new Float32Array(16*(cl_.length/2+1)),gl.DYNAMIC_DRAW);bind16(dva,dvb);const rva=gl.createVertexArray(),rvb=buf(new Float32Array(16*48),gl.DYNAMIC_DRAW);bind16(rva,rvb);
 
 function runner(A,o,yaw,ph,go,lit){const s=1,P=2*Math.PI*ph,B=Math.abs(Math.sin(P))*.09*go;o=[o[0],o[1],o[2]+B];const sk='#c98f68',lean=-.13*go;
  for(const k of[1,-1]){const a=Math.sin(P)*k,th=a*.95*go,kn=-(.35+.95*Math.max(0,Math.cos(P)*k*-1+.15))*go,x=.11*k,hip=[x,0,.66];
@@ -226,7 +226,9 @@ const CN=260,cam=[];{const raw=[];for(let i=0;i<=CN;i++){const f=i/CN*(RN-1);let
  const mx=lift.map((_,i)=>Math.max(...lift.slice(Math.max(0,i-4),i+5))),pi=sm(mx,4);for(let i=0;i<=CN;i++)cam.push([az[i],pi[i]])}
 const camAt=u=>{const f=cl(u)*CN,i=Math.min(CN-1,f|0),t=f-i;return[mix(cam[i][0],cam[i+1][0],t),mix(cam[i][1],cam[i+1][1],t)]};
 
-let W,Hh,dpr,landsc,q=1,dirty=2,cur=0,phase=0,lastf=0,go=0;const cap=Math.min(devicePixelRatio||1,2);
+// height of the page that is actually visible, which browser bars make smaller than the stage
+const seenH=()=>Math.min(Hh,innerHeight,window.visualViewport&&visualViewport.scale<1.05?visualViewport.height:1e9);
+let HV=0;let W,Hh,dpr,landsc,q=1,dirty=2,cur=0,phase=0,lastf=0,go=0;const cap=Math.min(devicePixelRatio||1,2);
 function layout(){landsc=innerWidth>=innerHeight;W=stage.clientWidth;Hh=stage.clientHeight;dpr=cap*q;cv.width=Math.round(W*dpr);cv.height=Math.round(Hh*dpr);
  if(landsc){if(letter.parentNode!==$('track'))$('track').append(letter)}else if(letter.parentNode===$('track'))$('track').after(letter);
  spacer.style.height=RM?(landsc?Hh:0)+'px':(landsc?12:11)*Hh+'px';dirty=2}
@@ -238,7 +240,7 @@ function draw(p,now){
  let[ca,cp]=camAt(u);const port=!landsc;
  let dist=mix(pw([[0,14],[.1,16],[.5,18],[.68,21],[.9,20],[1,17]],u),17,e);
  let tgt=271*DG;while(tgt-ca>Math.PI)tgt-=2*Math.PI;while(tgt-ca<-Math.PI)tgt+=2*Math.PI;ca=mix(ca,tgt,e);cp=mix(cp,13*DG,e);
- const fov=(port?58:44)*DG,ty=Math.tan(fov/2),tx=ty*W/Hh,sx=mix(0,landsc?-.36:0,e),tilt=(port?18:17)*DG*(1-e),sy=mix(port?.02:-.04,port?.22:-.34,e);
+ const fov=(port?60:46)*DG,ty=Math.tan(fov/2),tx=ty*W/Hh,sx=mix(0,landsc?-.36:0,e),tilt0=(port?18:17)*DG,tilt=tilt0*(1-e),at0=1-2*(port?.63:.70)*HV/Hh,sy=mix(at0+Math.tan(tilt0)/ty,port?.22:-.34,e);
  // look slightly over the runner so the country ahead fills the frame
  const F=[Math.cos(cp)*Math.sin(ca),Math.cos(cp)*Math.cos(ca),-Math.sin(cp)],T=[P[0],P[1],P[2]+.8],E=T.map((v,i)=>v-F[i]*dist);
  for(let k=0;k<5;k++){const z=top(E[0]+F[0]*k*1.5,E[1]+F[1]*k*1.5)+1.6;if(E[2]+F[2]*k*1.5<z)E[2]=z-F[2]*k*1.5}
@@ -254,16 +256,15 @@ function draw(p,now){
  n=set(box);gl.uniform3f(n.uAlb,.8,1,1);gl.bindVertexArray(sva);gl.drawArraysInstanced(gl.TRIANGLES,0,36,SB);
  const D=[];runner(D,P,yaw,phase,go,1);const rb=D.length/16;put(D,[P[0],P[1],Math.round(rp(f)[2])+.03],yaw,1,[0,0,0],[.5,.5,.012],[.10,.10,.12]);
  const dr=(now/1000*.35)%7;for(let i=0;i<cl_.length;i+=2)put(D,[cl_[i]*7+dr-10,cl_[i+1]*7,54+3*hash(cl_[i],1)|0],0,1,[0,0,0],[7,7,1.6],'#ffffff',null,0,.8);
- gl.bindVertexArray(dva);gl.bindBuffer(gl.ARRAY_BUFFER,dvb);const fa=new Float32Array(D);if(fa.length>16*400)gl.bufferData(gl.ARRAY_BUFFER,fa,gl.DYNAMIC_DRAW);else gl.bufferSubData(gl.ARRAY_BUFFER,0,fa);
- bind16(dva,dvb);gl.drawArraysInstanced(gl.TRIANGLES,0,36,rb+1);
+ gl.bindVertexArray(rva);gl.bindBuffer(gl.ARRAY_BUFFER,rvb);gl.bufferSubData(gl.ARRAY_BUFFER,0,new Float32Array(D.slice(0,(rb+1)*16)));gl.drawArraysInstanced(gl.TRIANGLES,0,36,rb+1);
  n=set(sky);gl.uniform3fv(n.uF,F2);gl.uniform3fv(n.uR,R);gl.uniform3fv(n.uU,U);gl.uniform4f(n.uK,tx,ty,sx,sy);gl.depthFunc(gl.LEQUAL);gl.drawArrays(gl.TRIANGLES,0,3);
- set(box);gl.uniform3f(box.u.uAlb,0,.86,1);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.bindVertexArray(dva);for(let i=0;i<4;i++)gl.vertexAttribPointer(i,4,gl.FLOAT,false,64,(rb+1)*64+i*16);gl.drawArraysInstanced(gl.TRIANGLES,0,36,D.length/16-rb-1);
+ set(box);gl.uniform3f(box.u.uAlb,0,.86,1);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.bindVertexArray(dva);gl.bindBuffer(gl.ARRAY_BUFFER,dvb);gl.bufferSubData(gl.ARRAY_BUFFER,0,new Float32Array(D.slice((rb+1)*16)));gl.drawArraysInstanced(gl.TRIANGLES,0,36,D.length/16-rb-1);
  let pn='';for(const[k,s]of PL)if(u>=k-1e-6)pn=s;const ft=Math.round(FT[Math.round(f)]/10)*10,tx_='Mile '+(u*META.mi).toFixed(1)+'  ·  '+ft.toLocaleString('en-US')+' ft';
- if($('place').textContent!==pn)$('place').textContent=pn;if($('num').textContent!==tx_)$('num').textContent=tx_;$('cue').style.opacity=1-ss(.002,.012,p);window.__dbg={p,u,E,P}}
+ if($('place').textContent!==pn)$('place').textContent=pn;if($('num').textContent!==tx_)$('num').textContent=tx_;$('cue').style.opacity=1-ss(.002,.012,p);$('cue').style.top=HV-(port?92:84)+'px';{const q=[0,1,2,3].map(i=>M[i]*P[0]+M[4+i]*P[1]+M[8+i]*(P[2]+.8)+M[12+i]);window.__dbg={x:(q[0]/q[3]+1)/2*W,y:(1-q[1]/q[3])/2*Hh,HV,Hh}}}
 let tp=0,slow=0,cnt=0;
 function loop(t){const dt=Math.min(60,t-tp);tp=t;const tg=prog0(),k=RM?1:1-Math.exp(-dt/140);cur=Math.abs(tg-cur)<1e-5?tg:cur+(tg-cur)*k;
  const f=cl(cur/END)*(RN-1),mv=Math.abs(f-lastf);lastf=f;phase+=Math.min(mv*.42,dt*.0042);const want=mv>.002?1:0;go+=(want-go)*(1-Math.exp(-dt/90));
- if(!document.hidden){draw(cur,RM?0:t);if(dt>26)slow++;if(++cnt>=60){if(slow>25&&q>.5){q*=.8;layout()}cnt=slow=0}}
+ const hv=seenH();HV=HV?HV+(hv-HV)*(1-Math.exp(-dt/160)):hv;if(!document.hidden){draw(cur,RM?0:t);if(dt>26)slow++;if(++cnt>=60){if(slow>25&&q>.5){q*=.8;layout()}cnt=slow=0}}
  if(RM&&--dirty<0)return;requestAnimationFrame(loop)}
 layout();cur=prog0();let lw=innerWidth,lh=innerHeight;addEventListener('resize',()=>{if(innerWidth!==lw||(innerWidth>=innerHeight)!==landsc||stage.clientHeight!==Hh){lw=innerWidth;layout();if(RM)requestAnimationFrame(loop)}});requestAnimationFrame(loop);
 cv.addEventListener('webglcontextlost',e=>{e.preventDefault();setTimeout(()=>location.reload(),300)});
